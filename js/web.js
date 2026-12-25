@@ -59,7 +59,13 @@
   /* ---------- offline copy ---------- */
   if (installed()) keep();
   if ('serviceWorker' in navigator) addEventListener('load', async () => {
-    const had = !!navigator.serviceWorker.controller;
-    try { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; offline = true; redraw(); if (!had) HM.toast('이제 인터넷 없이도 열려요'); } catch (e) { console.warn(e); }
+    const sw = navigator.serviceWorker, had = !!sw.controller, born = Date.now(); let reg, asked = born, fresh = false, used = false;
+    // a new version is taken at once while nothing has been touched yet, otherwise when the app is put away
+    const idle = () => !document.getElementById('sheet').open && !HM.mv?.route && !HM.picking, take = () => { if (!fresh || !idle()) return; fresh = false; HM.store.flush?.(); try { sessionStorage.hmNew = '1'; } catch { } setTimeout(() => location.reload(), 200); };
+    for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => (used = true), { once: true, capture: true });
+    sw.addEventListener('controllerchange', () => { if (!had) return; fresh = true; if (!used || document.hidden) take(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(() => document.hidden && take(), 400); else if (reg && Date.now() - asked > 6e5) { asked = Date.now(); reg.update().catch(() => 0); } });
+    try { if (sessionStorage.hmNew) { delete sessionStorage.hmNew; setTimeout(() => HM.toast('앱이 새로워졌어요'), 700); } } catch { }
+    try { reg = await sw.register('sw.js'); await sw.ready; offline = true; redraw(); if (!had) HM.toast('이제 인터넷 없이도 열려요'); } catch (e) { console.warn(e); }
   });
 })();

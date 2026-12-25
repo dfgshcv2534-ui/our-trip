@@ -43,7 +43,7 @@
     const c = e.target.dataset?.ck; if (c) { const [k, id] = c.split('/'), on = e.target.checked; S.patch(k, id, { done: on }); if (on && k === 'tasks') HM.toast('끝냈어요', () => S.patch(k, id, { done: false })); }
     if (e.target.matches?.('[data-notify]')) { ui.notify = e.target.checked; HM.native?.setNotify?.(ui.notify); HM.syncNative(); if (ui.notify) HM.toast('알림을 켰어요'); }
   });
-  addEventListener('hashchange', () => { const d = $('#sheet'); if (d.open) HM.close(); parse(); draw(); });
+  addEventListener('hashchange', () => { const d = $('#sheet'); if (d.open) HM.close(); parse(); if (HM.picking && ui.tab !== 'map') HM.picking(); draw(); });
   addEventListener('popstate', () => { ui.back = true; });
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') HM.close(); }); $('#sheet').addEventListener('close', () => { HM.formNow = null; });
   $('.grip').addEventListener('click', () => $('#mapPanel').classList.toggle('min'));
@@ -53,7 +53,7 @@
   setInterval(() => { if (!document.hidden && S.ready && !$('#sheet').open && (ui.page === 'home' || ui.page === 'ship')) HM.draw(); }, 30000);
 
   /* Android hardware back: close the sheet, then directions, then walk back home; false means leave the app */
-  HM.back = () => { if ($('#sheet').open) { HM.close(); return true; } if (HM.mv.route) { HM.act.rtclose(); return true; } if (ui.page !== 'home') { ui.back = true; if (['plan', 'map', 'wallet', 'prep'].includes(ui.page) && !ui.args.length) location.hash = '#home'; else history.back(); return true; } return false; };
+  HM.back = () => { if ($('#sheet').open) { HM.close(); return true; } if (HM.picking) { HM.picking(); return true; } if (HM.mv.route) { HM.act.rtclose(); return true; } if (ui.page !== 'home') { ui.back = true; if (['plan', 'map', 'wallet', 'prep'].includes(ui.page) && !ui.args.length) location.hash = '#home'; else history.back(); return true; } return false; };
   HM.open = h => { if (/^#[a-z0-9-]+$/.test(h)) location.hash = h; }; // from a notification or a long press on the icon
   HM.notifyDenied = () => { ui.notify = false; HM.draw(); HM.toast('휴대폰 설정에서 이 앱의 알림을 허용해 주세요'); };
   const askNotify = () => { try { if (ui.notify || localStorage.hmAsked || !HM.native.setNotify) return; localStorage.hmAsked = '1'; } catch { return; } HM.ask('알림을 켤까요?', '비행기 전날과 출발 3시간 전, 할 일 마감 전날, 하빌라 잔금 마감, 깜깜해지는 시각을 알려 드려요. 설정에서 언제든 끌 수 있어요.', '알림 켜기', () => { ui.notify = true; HM.native.setNotify(true); HM.syncNative(); HM.draw(); HM.toast('알림을 켰어요'); }); };

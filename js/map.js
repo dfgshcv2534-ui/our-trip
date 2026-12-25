@@ -5,7 +5,7 @@
   const M = (HM.map = { view: 'journey', city: null, day: null, poi: new Set(), from: null, to: null, noSteps: false });
   let map, ov, ready, marks = [], poiMarks = [], mover, playing = 0, prog = 0;
   const cities = {}, pois = {};
-  HM.POI = { mart: ['마트', 0], conv: ['편의점', 1], cafe: ['카페', 2], eat: ['식당', 3], bar: ['바', 4], pharm: ['약국', 5], wc: ['화장실', 6], atm: ['ATM', 7], stop: ['정류장', 8], view: ['전망', 9], bag: ['짐 보관', 10], wash: ['빨래방', 11], gift: ['기념품', 12], kfood: ['한식', 13] };
+  HM.POI = { mart: ['마트', 0], conv: ['편의점', 1], cafe: ['카페', 2], eat: ['식당', 3], bar: ['바', 4], pharm: ['약국', 5], wc: ['화장실', 6], atm: ['ATM', 7], stop: ['정류장', 8], view: ['전망', 9], bag: ['짐 보관', 10], wash: ['빨래방', 11], gift: ['기념품', 12], kfood: ['한식', 13], stay: ['숙소', 14], sight: ['볼거리', 15] };
 
   HM.isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
   const PAL = () => (HM.isDark()
@@ -16,7 +16,7 @@
   const built = {};
   M.cityData = id => (cities[id] ||= json(`data/map/${id}.json`).then(j => (built[id] = new HM.City(j))).catch(e => { delete cities[id]; throw e; }));
   M.cityNow = id => built[id];
-  M.poiData = id => (pois[id] ||= Promise.all([json(`data/poi/${id}.json`), M.cityData(id)]).then(([a, c]) => a.map(r => ({ k: r[0], at: [c.ox + r[1] / 1e5, c.oy + r[2] / 1e5], n: r[3], a: r[4], p: r[5] }))));
+  M.poiData = id => (pois[id] ||= json(`data/poi/${id}.json`).then(a => a.map(r => ({ k: r[0], at: [BB[id][0] + r[1] / 1e5, BB[id][1] + r[2] / 1e5], n: r[3], a: r[4], p: r[5] }))).catch(e => { delete pois[id]; throw e; }));
   M.overview = () => (ov ||= json('data/map/overview.json').then(o => { o.shipLL = HM.decodeLine(o.ship, o.ql); const c = [0]; for (let i = 1; i < o.shipLL.length; i++) c.push(c[i - 1] + HM.haversine(o.shipLL[i - 1], o.shipLL[i]) / 1000); o.shipKm = c; o.railLL = HM.decodeLine(o.rail, o.ql); o.roadLL = HM.decodeLine(o.road, o.ql); M.ov = o; return o; }));
   HM.cityOf = p => { if (!p) return null; for (const k in BB) { const b = BB[k]; if (p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]) return k; } return null; };
   const BB = (HM.BB = { oslo: [10.64, 59.885, 10.805, 59.97], kirkenes: [29.85, 69.65, 30.14, 69.75], hammerfest: [23.6, 70.64, 23.76, 70.69], tromso: [18.88, 69.62, 19.05, 69.69], stokmarknes: [14.84, 68.54, 14.99, 68.59], svolvaer: [14.5, 68.21, 14.63, 68.26], bronnoysund: [12.05, 65.38, 12.27, 65.5], bodo: [14.32, 67.26, 14.47, 67.31], trondheim: [10.33, 63.4, 10.47, 63.46], alesund: [6.08, 62.45, 6.23, 62.49], bergen: [5.2, 60.285, 5.4, 60.415], malaga: [-4.515, 36.66, -4.345, 36.745], granada: [-3.65, 37.15, -3.55, 37.22] });
@@ -79,13 +79,13 @@
     data.world = FC([F(HM.decodePolys(o.world, o.qw, 0, 0))]); data.norway = FC(o.norway.map(p => F(HM.decodePolys([p], o.qn, 0, 0)))); data.borders = FC(o.borders.map(b => F(LS(HM.decodeLine(b, o.qw)))));
     data.ports = FC(M.shipTimes().map(p => F({ type: 'Point', coordinates: M.pointAtKm(p.km) }, { n: p.ko, big: !!p.city })));
     data.legs = legs();
-    map = M.gl = new maplibregl.Map({ container: 'map', style: style(), center: [22, 50], zoom: 1.6, minZoom: .2, maxZoom: 18, maxPitch: 60, attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 150 });
+    map = M.gl = new maplibregl.Map({ container: 'map', style: style(), center: [22, 50], zoom: 1.6, minZoom: .2, maxZoom: 18, maxPitch: 60, attributionControl: false, trackResize: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 150 });
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left'); setTimeout(() => { const a = $('#map .maplibregl-ctrl-attrib'); a?.removeAttribute('open'); a?.classList.remove('maplibregl-compact-show'); }, 7000); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
-    map.on('click', e => { const f = map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], { layers: ['poi', 'poi-name', 'ports'] })[0]; if (f?.layer.id === 'ports') return HM.act.port?.({ n: f.properties.n }); if (f) return HM.act.poi?.(JSON.parse(f.properties.j)); if (M.pick) { const cb = M.pick; M.pick = null; cb([e.lngLat.lng, e.lngLat.lat]); } });
+    map.on('click', e => { const f = map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], { layers: ['poi', 'poi-name', 'ports'] })[0]; if (M.pick) { const x = f && f.layer.id !== 'ports' && JSON.parse(f.properties.j); return M.pick(x ? x.at : [e.lngLat.lng, e.lngLat.lat], x?.n); } if (f?.layer.id === 'ports') return HM.act.port?.({ n: f.properties.n }); if (f) HM.act.poi?.(JSON.parse(f.properties.j)); });
     map.on('dragstart', () => (M.follow = false)); map.on('moveend', () => tidyPins()); let zt = 0; map.on('zoom', () => { const n = performance.now(); if (n - zt > 160) { zt = n; tidyPins(); } }); map.on('error', e => console.warn('map', e.error?.message));
     await new Promise(r => (map.isStyleLoaded() ? r() : map.once('load', r)));
     const re = () => map.setStyle(style(), { diff: true }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', re); new MutationObserver(re).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    new ResizeObserver(() => map.resize()).observe($('#map'));
+    new ResizeObserver(() => { if ($('#map').clientWidth) map.resize(); else map.stop(); }).observe($('#map')); // while another tab is open the map keeps its size
     return map;
   })().catch(e => { ready = null; throw e; }));
 
@@ -113,7 +113,9 @@
   /* whole-world views: the same aim without lasting padding, because the map refuses to move past the poles */
   const wide = (b, P) => { const a = aim(b, P), [x, y] = merc(a.center), k = 512 * 2 ** a.zoom; return { center: geo(x - (P.left - P.right) / 2 / k, y - (P.top - P.bottom) / 2 / k), zoom: a.zoom, padding: NOPAD }; };
   const lean = () => ({ pitch: M.tilt && M.view === 'city' ? 52 : 0, bearing: M.tilt && M.view === 'city' ? -18 : 0 });
-  M.fit = (pts, o = {}) => { M.last = pts; map.easeTo({ ...(M.view === 'city' ? aim(box(pts), room(), o.maxZoom || 16) : wide(box(pts), pad(66, 112, 26))), ...lean(), duration: calm() ? 0 : 1100 }); };
+  // a hidden map has no size to fit anything into: remember that it still has to move
+  const move = (M.move = o => { if ($('#map').clientWidth) map.easeTo(o); else M.missed = true; });
+  M.fit = (pts, o = {}) => { M.last = pts; move({ ...(M.view === 'city' ? aim(box(pts), room(), o.maxZoom || 16) : wide(box(pts), pad(66, 112, 26))), ...lean(), duration: calm() ? 0 : 1100 }); };
 
   M.showJourney = async area => {
     await M.init(); M.stop(); M.view = 'journey'; M.city = null; map.setMaxBounds(null); set('route', empty); set('poi', empty); clearMarks();
@@ -122,7 +124,7 @@
     for (const [k, l] of J) { const side = { bergen: 'right', malaga: 'top', home: 'top' }[k] || 'left'; mark(l.at, `<i class="L-${k}"></i><b>${k === 'home' ? '인천' : l.ko}</b>`, `pin-city ${side[0]}`, k === 'home' ? null : () => HM.act.mapcity({ city: k }), side, side === 'top' ? [0, k === 'home' ? 26 : 10] : [0, 0]); }
     if (!area || area === 'all') mark([51.60131, 25.27081], '<i class="L-home"></i><b>도하</b>', 'pin-city t', null, 'top', [0, 8]);
     const B = { all: [[-20, 22], [130, 71.4]], norway: [[4.5, 58.8], [31.5, 71.2]], ship: [[3.4, 60], [31.6, 71.3]] }[area || 'all'];
-    map.easeTo({ ...wide(B, pad()), ...lean(), duration: calm() ? 0 : 1200 });
+    move({ ...wide(B, pad()), ...lean(), duration: calm() ? 0 : 1200 });
   };
 
   /* ---- city streets ---- */
@@ -145,19 +147,21 @@
     map.setMaxBounds(null); M.panel?.(); const lock = () => { if (M.city === id && M.view === 'city') map.setMaxBounds([[w - .06, s - .05], [e + .06, n + .05]]); };
     const pts = o.pts?.length ? o.pts : null;
     if (far) map.jumpTo({ center: HM.CITY[id].c, zoom: HM.CITY[id].z - 1.4 });
-    M.last = null; pts ? M.fit(pts) : map.easeTo({ center: HM.CITY[id].c, zoom: HM.CITY[id].z, padding: pad(), ...lean(), duration: calm() ? 0 : 900 });
+    M.last = null; pts ? M.fit(pts) : move({ center: HM.CITY[id].c, zoom: HM.CITY[id].z, ...o.at, padding: pad(), ...lean(), duration: calm() ? 0 : 900 });
     map.once('moveend', lock); M.showPoi(); return c;
   };
-  M.stops = (list, on) => { clearMarks(); list.forEach((s, i) => mark([s.lon, s.lat], `<b>${s.mark ?? s.no ?? i + 1}</b><span>${esc(s.name)}</span>`, `pin-stop${s.idea ? ' idea' : ''}${s.sel ? ' sel' : ''}`, () => on(s))); tidyPins(); };
+  M.stops = (list, on) => { clearMarks(); list.forEach((s, i) => mark([s.lon, s.lat], `<b>${s.mark ?? s.no ?? i + 1}</b><span>${esc(s.name)}</span>`, `pin-stop${s.idea ? ' idea' : ''}${s.sel ? ' sel' : ''}`, () => (M.pick ? M.pick([s.lon, s.lat], s.name) : on(s)))); tidyPins(); };
   /* names that would sit on top of each other are hidden until there is room */
   const tidyPins = () => { if (!map) return; const P = marks.map(m => ({ el: m.getElement(), p: map.project(m.getLngLat()) })).filter(x => x.el.classList.contains('pin-stop')), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], used = P.map(({ p }) => [p.x - 15, p.y - 15, p.x + 15, p.y + 15]); P.map((x, i) => [x, i]).sort(([a], [b]) => (b.el.classList.contains('sel') - a.el.classList.contains('sel')) || (a.el.classList.contains('idea') - b.el.classList.contains('idea'))).forEach(([{ el, p }, i]) => { const s = el.querySelector('span'), w = (s.w ||= s.offsetWidth || 90) / 2, r = [p.x - w, p.y + 18, p.x + w, p.y + 42], bad = used.some((u, j) => j !== i && hit(r, u)); s.style.visibility = bad ? 'hidden' : ''; if (!bad) used.push(r); }); };
+  /* the pin while a place is being chosen; it can be dragged */
+  let pin; M.pin = at => { if (!at) { pin?.remove(); pin = null; return; } if (!pin) { const el = document.createElement('div'); el.className = 'pin-pick'; el.innerHTML = `<b>${HM.ic('map')}</b>`; pin = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: true }).setLngLat(at).addTo(map); pin.on('dragend', () => { const p = pin.getLngLat(); M.pick?.([p.lng, p.lat]); }); } pin.setLngLat(at); };
   M.lines = parts => set('route', FC(parts.map(p => F(LS(p.c), { k: p.k || 'walk' }))));
   M.showPoi = async () => {
     if (!M.city || !M.poi.size) return set('poi', empty); const id = M.city, a = await M.poiData(id); if (id !== M.city) return;
     const on = new Set([...M.poi].map(k => HM.POI[k][1])); set('poi', FC(a.filter(p => on.has(p.k)).map(p => F({ type: 'Point', coordinates: p.at }, { n: p.n || Object.values(HM.POI)[p.k][0], j: JSON.stringify(p) }))));
   };
   M.near = async (id, key, at) => (await M.poiData(id)).filter(p => p.k === HM.POI[key][1]).map(p => ({ ...p, d: HM.haversine(at, p.at) })).sort((a, b) => a.d - b.d);
-  M.setTilt = on => { M.tilt = on; map.setLayoutProperty('c-3d', 'visibility', on ? 'visible' : 'none'); const C = HM.CITY[M.city], a = M.last ? aim(box(M.last), room()) : { center: C.c, zoom: C.z, padding: pad() }, near = on && a.zoom < 15; map.easeTo({ ...a, ...(near ? { center: M.last?.[0] || C.c, zoom: 15.2 } : {}), ...lean(), duration: calm() ? 0 : 900 }); };
+  M.setTilt = on => { M.tilt = on; map.setLayoutProperty('c-3d', 'visibility', on ? 'visible' : 'none'); const C = HM.CITY[M.city], a = M.last ? aim(box(M.last), room()) : { center: C.c, zoom: C.z, padding: pad() }, near = on && a.zoom < 15; move({ ...a, ...(near ? { center: M.last?.[0] || C.c, zoom: 15.2 } : {}), ...lean(), duration: calm() ? 0 : 900 }); };
 
   /* ---- where am I (app only) ---- */
   M.meAt = at => { M.me = at; set('me', FC([F({ type: 'Point', coordinates: at })])); };

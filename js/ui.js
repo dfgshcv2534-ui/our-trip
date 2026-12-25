@@ -24,7 +24,7 @@
   HM.who = i => (S.trip?.who || ['나', '짝꿍'])[i] || '';
   HM.leg = date => S.get('days', date)?.leg || null;
   HM.gmap = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q || (p.lat ? `${p.lat},${p.lon}` : p.name))}`;
-  HM.gdir = (a, b, mode) => `https://www.google.com/maps/dir/?api=1${a ? `&origin=${encodeURIComponent(a)}` : ''}&destination=${encodeURIComponent(b)}&travelmode=${mode}`;
+  HM.gdir = (a, b, mode, via) => `https://www.google.com/maps/dir/?api=1${a ? `&origin=${encodeURIComponent(a)}` : ''}&destination=${encodeURIComponent(b)}${via?.length ? `&waypoints=${encodeURIComponent(via.join('|'))}` : ''}&travelmode=${mode}`;
   HM.ext = (u, label, cls = 'btn line sm', icon = 'out') => (HM.url(u) ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${ic(icon)}${esc(label)}</a>` : '');
 
   /* ---- sheet ---- */
@@ -40,6 +40,8 @@
   /* ---- forms ---- */
   const input = (f, v) => {
     const id = 'f-' + f.k, a = `id="${id}" name="${f.k}" class="field"`;
+    if (f.t === 'hide') return `<input type="hidden" ${a} value="${esc(v ?? '')}">`;
+    if (f.t === 'spot') return `<span class="lb">${esc(f.l)}</span><input type="hidden" ${a} value="${esc(v ?? '')}"><div class="spot" id="sp-${f.k}"></div>`;
     if (f.t === 'area') return `<label for="${id}"><span>${esc(f.l)}</span><textarea ${a} ${f.ph ? `placeholder="${esc(f.ph)}"` : ''}>${esc(v ?? '')}</textarea></label>`;
     if (f.t === 'pick') return `<fieldset style="border:0;margin:0;padding:0"><legend class="lb">${esc(f.l)}</legend><div class="pick">${f.o.map(([val, lab]) => `<label><input type="radio" id="${id}-${val}" name="${f.k}" value="${val}" ${String(v ?? f.d) === String(val) ? 'checked' : ''}><span>${esc(lab)}</span></label>`).join('')}</div></fieldset>`;
     if (f.t === 'select') return `<label for="${id}"><span>${esc(f.l)}</span><select ${a}>${f.o.map(([val, lab]) => `<option value="${esc(val)}" ${String(v ?? f.d ?? '') === String(val) ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select></label>`;
@@ -50,10 +52,11 @@
   // name: how to reopen this form after a page update; fields: [{k,l,t,o,half}]
   HM.form = (title, fields, val, save, o = {}) => {
     const dr = o.draft || {};
-    HM.sheet(title, `${o.top || ''}<form class="form" id="fm" novalidate>${fields.map(f => (f.html ? `<div>${f.html}</div>` : `<div${f.half ? ' class="h"' : ''}>${input(f, f.k in dr ? dr[f.k] : val[f.k])}</div>`)).join('')}<div class="foot" style="margin-top:6px">${o.del ? `<button type="button" class="btn line" id="fmDel">지우기</button>` : ''}<button class="btn" type="submit">${esc(o.ok || '저장')}</button></div></form>`);
+    HM.sheet(title, `${o.top || ''}<form class="form" id="fm" novalidate>${fields.map(f => (f.html ? `<div>${f.html}</div>` : `<div${f.half ? ' class="h"' : ''}${f.t === 'hide' ? ' hidden' : ''}>${input(f, f.k in dr ? dr[f.k] : val[f.k])}</div>`)).join('')}<div class="foot" style="margin-top:6px">${o.del ? `<button type="button" class="btn line" id="fmDel">지우기</button>` : ''}<button class="btn" type="submit">${esc(o.ok || '저장')}</button></div></form>`);
     const fm = $('#fm'), read = () => { const r = {}; for (const f of fields) { if (f.html) continue; const e = fm.elements[f.k]; if (!e) continue; let v = f.t === 'check' ? e.checked : e.value; if (typeof v === 'string') v = v.trim(); if (f.t === 'num') v = v === '' ? null : Number(v.replace(/[^\d.-]/g, '')) || 0; r[f.k] = v === '' ? null : v; } return r; };
     HM.formNow = o.name ? { name: o.name, args: o.args || {}, read } : null;
     fm.addEventListener('submit', e => { e.preventDefault(); const r = read(), miss = fields.find(f => f.req && !r[f.k]); if (miss) { HM.toast(`${miss.l}${/[가-힣]$/.test(miss.l) && (miss.l.charCodeAt(miss.l.length - 1) - 44032) % 28 ? '을' : '를'} 적어 주세요`); fm.elements[miss.k].focus(); return; } HM.formNow = null; if (save(r) !== false) HM.close(); });
+    for (const f of fields) { if (f.t === 'spot') HM.spotField(fm, f); if (f.sug) HM.suggest(fm.elements[f.k], f.sug(fm)); }
     if (o.del) $('#fmDel').onclick = () => { HM.close(); o.del(); };
     o.ready?.(fm);
   };
