@@ -25,7 +25,7 @@
 
   let last = '', gen = 0, seen = '';
   M.sync = async force => {
-    if (ui.tab !== 'map' && !wide()) return; const g = ++gen, t = target(); chips(t); if (st.route && !HM.picking && (t.mode !== 'city' || t.city !== st.route.city)) st.route = null;
+    if (HM.nomap || !HM.first()) { st.route = null; gen++; return; } if (ui.tab !== 'map' && !wide()) return; const g = ++gen, t = target(); chips(t); if (st.route && !HM.picking && (t.mode !== 'city' || t.city !== st.route.city)) st.route = null;
     const key = JSON.stringify(t), moved = key !== last || force || M.missed; if (moved) M.missed = false; st.mode = t.mode; st.city = t.city || null; st.day = t.day || null; if (moved) st.sel = null; panel();
     try {
       if (!M.gl) { M.busy(true); await M.init(); M.busy(false); if (g !== gen) return; }
@@ -64,13 +64,13 @@
   };
   const start = async (c, to) => { if (HM.native) { try { const at = await M.locate(); if (HM.cityOf(at) === c) return { name: '지금 위치', lon: at[0], lat: at[1], me: true }; } catch { } } const h = hub(c); return near(h, to) ? { name: HUB[c][0], lon: HUB[c][1], lat: HUB[c][2] } : h; };
   HM.routeTo = async (to, from) => {
-    const c = HM.cityOf(pt(to)); if (!c) return HM.sheet(to.name, `<p>이곳은 앱 지도 밖이에요. 구글 지도로 길을 찾아 드릴게요.</p><div class="btns">${HM.ext(HM.gdir(null, ll(to), 'transit'), '구글 지도 길찾기', 'btn', 'nav')}</div>`);
+    const c = HM.cityOf(pt(to)); if (!HM.first()) return HM.sheet(to.name, `${to.addr ? `<p class="sub">${esc(to.addr)}</p>` : ''}<div class="btns">${HM.mapBtns(to)}</div>`); if (!c) return HM.sheet(to.name, `<p>이곳은 앱 지도 밖이에요. 구글 지도로 길을 찾아 드릴게요.</p><div class="btns">${HM.ext(HM.gdir(null, ll(to), 'transit'), '구글 지도 길찾기', 'btn', 'nav')}</div>`);
     HM.close(); if (!from || !inCity(from, c)) from = await start(c, to); if (near(from, to)) from = view({ city: c, day: st.day }).find(s => !near(s, to)) || from;
     return openRoute(c, [from, to]);
   };
   const dayStops = (d, c) => HM.stopsOf(d).filter(s => !s.idea && s.kind !== 'flight' && inCity(s, c)).filter((s, i, L) => !i || !near(L[i - 1], s));
   HM.act.dayroute = ({ d }) => { const c = cityOfDay(d), L = c ? dayStops(d, c) : []; if (L.length < 2) return HM.toast('이날은 지도에 표시된 곳이 두 곳이 안 돼요'); openRoute(c, L); };
-  HM.act.goto = ({ id }) => { const s = S.get('stops', id); if (!s?.lat) return; const L = HM.stopsOf(s.day).filter(x => !x.idea && x.lat && x.kind !== 'flight'), i = L.findIndex(x => x.id === id); HM.routeTo(s, L[i - 1]); };
+  HM.act.goto = ({ id }) => { const s = S.get('stops', id); if (s && !HM.first()) return HM.routeTo(s); if (!s?.lat) return; const L = HM.stopsOf(s.day).filter(x => !x.idea && x.lat && x.kind !== 'flight'), i = L.findIndex(x => x.id === id); HM.routeTo(s, L[i - 1]); };
   HM.act.leg = ({ a, b }) => HM.routeTo(S.get('stops', b), S.get('stops', a));
   HM.act.far = ({ a, b }) => { const p = S.get('stops', a), q = S.get('stops', b); HM.sheet(`${p.name}에서 ${q.name}까지`, `<p>걷기에는 조금 멀어요. 구글 지도에서 버스와 전철을 바로 볼 수 있어요.</p><div class="btns">${HM.ext(HM.gdir(ll(p), ll(q), 'transit'), '대중교통 보기', 'btn', 'tram')}<button class="btn line" data-act="leg" data-a="${esc(a)}" data-b="${esc(b)}">${ic('walk')}그래도 걷기</button></div>`); };
   HM.act.rtclose = () => { st.route = null; M.sync(true); };
@@ -129,7 +129,7 @@
 
   /* ---------- every move of the trip, in order ---------- */
   HM.moves = () => {
-    const out = HM.flights().map(f => ({ k: 'plane', t: f.s, h: `${f.from?.name || ''} → ${f.to?.name || ''}`, s: `${f.title}${f.a && f.z ? ` · ${HM.dur((f.z - f.a) / 6e4)}` : ''}`, d: (f.dep || f.arr).slice(0, 10), tm: f.dep?.slice(11) || '', act: `data-act="flyto" data-id="${esc(f.id)}"` }));
+    const out = HM.flights().map(f => ({ k: 'plane', t: f.s, h: f.from?.name || f.to?.name ? `${f.from?.name || ''} → ${f.to?.name || ''}` : f.title, s: `${f.title}${f.a && f.z && !f.loose ? ` · ${HM.dur((f.z - f.a) / 6e4)}` : ''}`, d: (f.dep || f.arr).slice(0, 10), tm: f.dep?.slice(11) || '', act: `data-act="flyto" data-id="${esc(f.id)}"` }));
     for (const b of S.all('bookings')) if (b.kind === 'ship' && b.dep) out.push({ k: 'ship', t: HM.tz.ms(b.dep, 'Europe/Oslo'), h: `${b.from?.name || '키르케네스'} → ${b.to?.name || '베르겐'}`, s: '하빌라 크루즈 · 다섯 밤 2,448km', d: b.dep.slice(0, 10), tm: b.dep.slice(11), act: 'data-go="#map-ship"' });
     for (const s of S.all('stops')) if (s.how && HM.HOW[s.how] && !s.out && !s.idea) { const h = HM.HOW[s.how], o = h.opts[0]; out.push({ k: o.m, t: HM.tz.ms(`${s.day}T${s.t || '12:00'}`, 'Europe/Oslo'), h: h.title, s: `${o.n} ${o.min}분 · ${o.p}`, d: s.day, tm: s.t || '', act: `data-act="how" data-h="${esc(s.how)}"` }); }
     return out.sort((a, b) => a.t - b.t);

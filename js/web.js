@@ -22,6 +22,7 @@
       const f = /json/.test(mime) && new File([text], name.replace(/json$/, 'txt'), { type: 'text/plain' });
       if (f && navigator.canShare?.({ files: [f] })) navigator.share({ files: [f] }).catch(e => { if (e.name !== 'AbortError') down(); }); else down();
     },
+    keep: () => { keep(); },
     bars: hex => { const [m, ...more] = document.querySelectorAll('meta[name=theme-color]'); more.forEach(x => x.remove()); if (m) { m.removeAttribute('media'); if (m.content !== hex) m.content = hex; } },
   };
 
@@ -36,7 +37,7 @@
       // on an iPhone the installed app cannot see what was put into Safari, so the data goes in afterwards
       : ios ? ['앱으로 설치한 다음, 새로 생긴 아이콘으로 열어서 여행 자료를 넣으세요.', big('앱으로 설치하기', 'data-web="install"') + skip]
       : ['앱으로 설치한 다음 여행 자료를 넣으세요.', big('앱으로 설치하기', 'data-web="install"') + pick(1)];
-    return `<div class="boot" data-k="first"><div class="bf">${HM.face(0)}${HM.heart}${HM.face(1)}</div><p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub" style="text-wrap:balance">${say}</p>${rest}</div>`;
+    return `<div class="boot" data-k="first"><div class="bf">${HM.face(0)}${HM.heart}${HM.face(1)}</div><p class="t" style="font-size:30px">우리 여행</p><p class="sub" style="text-wrap:balance">${say}</p>${rest}</div>`;
   };
   document.addEventListener('change', async e => { if (e.target.id !== 'frF') return; const f = e.target.files[0]; e.target.value = ''; if (f && HM.mergeText(await f.text())) { HM.toast('여행 자료를 넣었어요'); keep(); } });
 
@@ -47,7 +48,7 @@
       : android ? `${list(['크롬 오른쪽 위 <b class="b">⋮</b>를 누르세요.', '<b class="b">홈 화면에 추가</b>를 누르세요. ‘앱 설치’로 보일 때도 있어요.', '<b class="b">설치</b>를 누르세요. ‘바로가기 만들기’ 말고 ‘설치’예요.'])}<p class="sub" style="margin-top:16px">이런 메뉴가 안 보이면 다른 앱 안에서 연 화면이에요. 크롬에서 다시 여세요.</p><a class="btn line full" style="margin-top:10px" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">크롬에서 열기</a>`
       : list(['크롬 주소창 오른쪽의 <b class="b">설치</b> 버튼을 누르세요.'])}`);
   };
-  const ACT = { install, here: () => { here = true; redraw(); }, invite: () => HMNative.share(`우리 신혼여행 앱이에요. 안드로이드는 크롬, 아이폰은 사파리로 열어서 설치하세요.\n${location.origin}${location.pathname}`) };
+  const ACT = { install, here: () => { here = true; redraw(); }, invite: () => HMNative.share(`우리 여행 앱이에요. 안드로이드는 크롬, 아이폰은 사파리로 열어서 설치하세요.\n${location.origin}${location.pathname}`) };
   document.addEventListener('click', e => ACT[e.target.closest?.('[data-web]')?.dataset.web]?.());
 
   /* ---------- the phone part of the settings page ---------- */

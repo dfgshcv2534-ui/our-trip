@@ -78,11 +78,14 @@
     const g = M.cityNow(c); if (!g) return []; if (g._st) return g._st; const by = {}; for (const e of g.E) if (e.n && e.c !== 'steps' && !(by[e.n]?.L > e.L)) by[e.n] = e;
     return (g._st = Object.values(by).map(e => { const p = g.toLL(...g.cut(e, e.L / 2, e.L / 2 + 1)[0]); return { name: e.n, lon: p[0], lat: p[1], sub: '길', ic: 'walk', kind: 'sight', street: 1, city: c }; }));
   };
-  const load = async (c, on) => { const L = c ? [c] : MAIN; for (const x of L) { try { on(await HM.poiSpots(x)); } catch { } } if (c && !M.cityNow(c)) M.cityData(c).then(() => on([])).catch(() => 0); };
+  const load = async (c, on) => { if (!HM.first()) { try { await HM.placeNames(); on([]); } catch { } return; } const L = c ? [c] : MAIN; for (const x of L) { try { on(await HM.poiSpots(x)); } catch { } } if (c && !M.cityNow(c)) M.cityData(c).then(() => on([])).catch(() => 0); };
   // "36.72, -4.42" or a long Google Maps link pasted into a name field
   const pasted = q => { const p = HM.readPlace?.(q); return p ? { name: '붙여 넣은 위치', lon: p.lon, lat: p.lat, sub: `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`, ic: 'map', kind: 'sight', raw: 1 } : null; };
   const street = (c, q) => { const m = plain(q).match(/^(.*?)[\s,]+(\d+\s?[a-z]?)\b/), n = (m ? m[1] : plain(q)).replace(/^(c\/|c\.|calle|av\.?|avda\.?|avenida|plaza|pl\.?)\s*/, ''); return n.length < 3 ? [] : HM.streets(c).filter(x => (x._n ||= plain(x.name)).replace(/^(calle|avenida|plaza)\s+(de(l| la| los| las)?\s+)?/, '').startsWith(n) || x._n.startsWith(n) || x._n.includes(' ' + n)).slice(0, 4).map(x => (m ? { ...x, name: `${x.name} ${m[2]}`, sub: '길 가운데쯤이에요' } : x)); };
-  HM.lookup = (c, q, o = {}) => { const base = [...HM.spots(c), ...(c ? [c] : MAIN).flatMap(x => packs[x] || [])], p = pasted(q), r = ranked(o.only ? base.filter(o.only) : base, q, o), st = c ? street(c, q) : [], cut = r.findIndex(x => x[0] < (o.only ? 200 : 68)), i = cut < 0 ? r.length : cut; return [...(p ? [p] : []), ...r.slice(0, i).map(x => x[1]), ...st, ...r.slice(i).map(x => x[1])]; };
+  HM.lookup = (c, q, o = {}) => { if (!HM.first()) return away(q, o); const base = [...HM.spots(c), ...(c ? [c] : MAIN).flatMap(x => packs[x] || [])], p = pasted(q), r = ranked(o.only ? base.filter(o.only) : base, q, o), st = c ? street(c, q) : [], cut = r.findIndex(x => x[0] < (o.only ? 200 : 68)), i = cut < 0 ? r.length : cut; return [...(p ? [p] : []), ...r.slice(0, i).map(x => x[1]), ...st, ...r.slice(i).map(x => x[1])]; };
+
+  // a trip without street maps: what the couple already wrote down, then the names of towns and sights near where it goes
+  const away = (q, o) => { if (o.only) return []; const p = pasted(q), W = (S.trip?.where || []).filter(w => w.lat != null), km = x => Math.min(9999, ...W.map(w => HM.haversine([w.lon, w.lat], [x.lon, x.lat]) / 1000)), own = ranked(HM.spots(null), q, o).map(x => x[1]), seen = new Set(own.map(x => x.name)); return [...(p ? [p] : []), ...own, ...HM.placeFind(q, 14).map(x => ({ name: x.n, lon: x.lon, lat: x.lat, sub: x.sub, ic: 'map', kind: 'sight', mine: 1, far: km(x) })).filter(x => !seen.has(x.name) && (!W.length || x.far < 160)).slice(0, 5)]; };
 
   const row = (x, i) => `<button type="button" class="row1" data-fi="${i}">${ic(x.ic)}<div><b class="b">${esc(x.name)}</b>${x.sub ? `<br><span class="sub sm">${esc(x.sub)}</span>` : ''}</div></button>`;
 

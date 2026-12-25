@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://services.swpc.noaa.gov https://open.er-api.com; worker-src 'self' blob:; child-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
-<title>우리 신혼여행</title>
+<title>우리 여행</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcf5f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1920">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/any-192.png">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<meta name="apple-mobile-web-app-title" content="신혼여행">
+<meta name="apple-mobile-web-app-title" content="우리 여행">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="app" data-tab="home">
-<main id="view" tabindex="-1"><div class="boot"><p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub">일정을 불러오고 있어요</p></div></main>
+<main id="view" tabindex="-1"><div class="boot"><p class="t" style="font-size:30px">우리 여행</p><p class="sub">일정을 불러오고 있어요</p></div></main>
 <section id="mapPane" aria-label="지도"><div id="map"></div><div id="mapTop"></div><div id="mapSide"></div><div id="mapBusy" class="busy" role="status" hidden></div><div id="mapPanel"><button class="grip" type="button" aria-label="지도 목록 접기, 펴기"></button><div class="in" id="mapIn"></div></div></section>
 <button id="fab" type="button" data-act="add" aria-label="추가하기"></button>
 <nav id="tabs" aria-label="메뉴"></nav>
@@ -36,6 +36,9 @@
 <script src="js/views.js"></script>
 <script src="js/pages.js"></script>
 <script src="js/us.js"></script>
+<script src="js/atlas.js"></script>
+<script src="js/photo.js"></script>
+<script src="js/book.js"></script>
 <script src="js/say.js"></script>
 <script src="js/talk.js"></script>
 <script src="js/mapview.js"></script>

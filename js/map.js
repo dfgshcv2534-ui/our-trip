@@ -18,7 +18,7 @@
   M.cityNow = id => built[id];
   M.poiData = id => (pois[id] ||= json(`data/poi/${id}.json`).then(a => a.map(r => ({ k: r[0], at: [BB[id][0] + r[1] / 1e5, BB[id][1] + r[2] / 1e5], n: r[3], a: r[4], p: r[5] }))).catch(e => { delete pois[id]; throw e; }));
   M.overview = () => (ov ||= json('data/map/overview.json').then(o => { o.shipLL = HM.decodeLine(o.ship, o.ql); const c = [0]; for (let i = 1; i < o.shipLL.length; i++) c.push(c[i - 1] + HM.haversine(o.shipLL[i - 1], o.shipLL[i]) / 1000); o.shipKm = c; o.railLL = HM.decodeLine(o.rail, o.ql); o.roadLL = HM.decodeLine(o.road, o.ql); M.ov = o; return o; }));
-  HM.cityOf = p => { if (!p) return null; for (const k in BB) { const b = BB[k]; if (p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]) return k; } return null; };
+  HM.cityOf = p => { if (!p || !HM.first()) return null; for (const k in BB) { const b = BB[k]; if (p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]) return k; } return null; };
   const BB = (HM.BB = { oslo: [10.64, 59.885, 10.805, 59.97], kirkenes: [29.85, 69.65, 30.14, 69.75], hammerfest: [23.6, 70.64, 23.76, 70.69], tromso: [18.88, 69.62, 19.05, 69.69], stokmarknes: [14.84, 68.54, 14.99, 68.59], svolvaer: [14.5, 68.21, 14.63, 68.26], bronnoysund: [12.05, 65.38, 12.27, 65.5], bodo: [14.32, 67.26, 14.47, 67.31], trondheim: [10.33, 63.4, 10.47, 63.46], alesund: [6.08, 62.45, 6.23, 62.49], bergen: [5.2, 60.285, 5.4, 60.415], malaga: [-4.515, 36.66, -4.345, 36.745], granada: [-3.65, 37.15, -3.55, 37.22] });
 
   /* ---- along the ship's track ---- */

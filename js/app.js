@@ -8,20 +8,22 @@
   V.moves = () => `<header class="band" data-k="b"><h1 class="t">가는 길 한눈에</h1><p class="sub">누르면 지도에서 보여 줘요</p></header><div class="wrap" data-k="m">${HM.moveList()}</div>`;
 
   const pair = `<div class="bf">${HM.face(0)}${HM.heart}${HM.face(1)}</div>`;
-  const loading = () => `<div class="boot">${pair}<p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub">${late ? '저장 공간에서 답이 없어요. 인터넷 연결을 확인하고 잠시 기다려 주세요.' : '일정을 불러오고 있어요'}</p></div>`;
+  const loading = () => `<div class="boot">${pair}<p class="t" style="font-size:30px">우리 여행</p><p class="sub">${late ? '저장 공간에서 답이 없어요. 인터넷 연결을 확인하고 잠시 기다려 주세요.' : '일정을 불러오고 있어요'}</p></div>`;
   const blank = () => HM.firstRun?.() || `<div class="boot">${pair}<p class="t" style="font-size:30px">첫 여행을 만들어요</p><p class="sub">이름과 날짜만 적으면 시작할 수 있어요.</p><button class="btn" data-act="tripedit">시작하기</button></div>`;
 
   let queued = 0;
   HM.draw = () => { if (queued) return; queued = requestAnimationFrame(() => { queued = 0; draw(); }); };
   const ADD = ['home', 'plan', 'wallet', 'prep', 'diary', 'food'];
   const draw = () => {
-    HM.paintFaces(); const v = $('#view'), page = ui.page === 'map' ? (HM.wide() ? 'moves' : null) : ui.page, key = `${page}-${ui.args.join('-')}`;
-    $('#app').toggleAttribute('data-fab', !!S.trip?.start && S.ready && ADD.includes(page));
+    if (S.ready) { if (!$('#sheet').open) S.turn(); if (HM.setLegs() && booted) HM.liveStart(); }
+    const own = HM.first(); HM.paintFaces(); const v = $('#view'), page = ui.page === 'map' ? (!own ? 'pins' : HM.wide() ? 'moves' : null) : ui.page, key = `${page}-${ui.args.join('-')}${own ? '' : '@' + S.cur}`;
+    HM.nomap = !own || page === 'trips' || page === 'trip'; $('#app').toggleAttribute('data-nomap', HM.nomap); $('#app').toggleAttribute('data-fab', !!S.trip?.start && S.ready && ADD.includes(page));
     if (!S.ready) { HM.render(v, loading()); return; }
-    if (!S.trip?.start) { HM.render(v, blank()); return; }
+    if (!S.trip?.start && !S.trips().length) { HM.render(v, blank()); return; }
     if (page) {
-      if (key !== shown) { const same = shown.split('-')[0] === page && page === 'plan'; if (shown) scrolls[shown] = v.scrollTop; if (!same) v.textContent = ''; }
-      HM.render(v, V[page](ui.args[0]));
+      if (key !== shown) { const same = shown.split('-')[0] === page && page === 'plan' && shown.split('@')[1] === key.split('@')[1]; ui.came = shown.split('-')[0]; if (shown) scrolls[shown] = v.scrollTop; if (!same) v.textContent = ''; }
+      // a card put in front would pull a strip that stands at its beginning along with the old first card
+      const front = $$('.dts,.sh', v).filter(e => e.scrollLeft < 8); HM.render(v, V[page](ui.args[0])); for (const e of front) if (e.scrollLeft) e.scrollLeft = 0;
       if (key !== shown) { v.scrollTop = ui.back ? scrolls[key] || 0 : 0; ui.back = false; shown = key; if (page === 'wallet' && ui.args[0] === 'stay') $('#w-stay')?.scrollIntoView(); if (booted) v.focus({ preventScroll: true }); }
       after();
     }
@@ -31,13 +33,13 @@
   /* Android app: the status bar takes the colour at the top of the page */
   const bars = () => { if (HM.native?.bars && !$('#sheet').open) requestAnimationFrame(() => { let e = document.elementFromPoint(innerWidth / 2, 3), c = [255, 255, 255]; for (; e; e = e.parentElement) { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g)?.map(Number); if (m && (m.length < 4 || m[3] > .9)) { c = m.slice(0, 3).map(Math.round); break; } } HM.native.bars('#' + c.map(n => n.toString(16).padStart(2, '0')).join(''), (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150); }); };
   // the photo's own colour at the top edge goes behind it, and from there to the status bar
-  const cover = cv => { const r = HM.src(S.trip?.cover); if (!r) { cv.innerHTML = HM.coverArt(); return; } const im = new Image(); im.alt = '우리 사진'; im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight / 14, 0, 0, 1, 1); cv.style.background = `rgb(${[...g.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; bars(); } catch { } }; im.src = r; cv.append(im); };
+  const cover = async cv => { const k = HM.homeShot(), r = k && (HM.src(k) || (await HM.photo?.url(k).catch(() => null))); if (!r) { cv.innerHTML = HM.first() ? HM.coverArt() : HM.scene(HM.sceneTrip(S.trip)); return; } const im = new Image(); im.alt = '우리 사진'; im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight / 14, 0, 0, 1, 1); cv.style.background = `rgb(${[...g.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; bars(); } catch { } }; im.src = r; cv.append(im); };
   const after = () => {
     const art = $('#panoArt'); if (art && !art.firstChild) art.innerHTML = HM.pano(); const cv = $('#cv'); if (cv && !cv.firstChild) cover(cv);
     for (const e of $$('[data-sc]')) if (!e.firstChild) { e.innerHTML = HM.scene(e.dataset.sc); e.style.background = HM.sceneTop(e.dataset.sc); }
     const s = $('#panoS'); if (s && ui.pano == null) { const w = HM.where(), i = ['oslo', 'kirkenes', 'havila', 'bergen', 'malaga'].indexOf(HM.phase() === 'during' ? S.get('days', w.date)?.leg : 'oslo'); ui.pano = 1; if (i > 0) s.scrollLeft = i * s.querySelector('.scene').offsetWidth; }
     const d = $('#days [aria-selected=true]'), n = $('#days'); if (d && n && n.dataset.at !== d.dataset.d) { n.scrollLeft = d.offsetLeft - n.clientWidth / 2 + d.offsetWidth / 2; n.dataset.at = d.dataset.d; }
-    if ($('img[data-photo]')) HM.fillPhotos();
+    if ($('[data-atlas]')) HM.atlasDraw(); if ($('img[data-photo]')) HM.fillPhotos();
   };
 
   /* ---------- events ---------- */
@@ -49,9 +51,9 @@
     const c = e.target.dataset?.ck; if (c) { const [k, id] = c.split('/'), on = e.target.checked; S.patch(k, id, { done: on }); if (on && k === 'tasks') HM.toast('끝냈어요', () => S.patch(k, id, { done: false })); }
     if (e.target.matches?.('[data-notify]')) { ui.notify = e.target.checked; HM.native?.setNotify?.(ui.notify); HM.syncNative(); if (ui.notify) HM.toast('알림을 켰어요'); }
   });
-  addEventListener('hashchange', () => { const d = $('#sheet'); if (d.open) HM.close(); parse(); if (HM.picking && ui.tab !== 'map') HM.picking(); draw(); });
+  addEventListener('hashchange', () => { const d = $('#sheet'); if (d.open) HM.leave(); parse(); if (HM.picking && ui.tab !== 'map') HM.picking(); draw(); });
   addEventListener('popstate', () => { ui.back = true; });
-  $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') HM.close(); }); $('#sheet').addEventListener('close', () => { HM.formNow = null; });
+  $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') HM.leave(); }); $('#sheet').addEventListener('close', () => { if (HM.formNow) HM.leave(); });
   $('.grip').addEventListener('click', () => $('#mapPanel').classList.toggle('min'));
   document.addEventListener('keydown', e => { const s = e.target.closest?.('#panoS, .scene'); if (s && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); HM.act.pano({ n: e.key === 'ArrowRight' ? 1 : -1 }); } const t = e.target.closest?.('[role=tab]'); if (t && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const L = $$('[role=tab]', t.parentElement), n = L[L.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1)]; if (n) { e.preventDefault(); n.focus(); n.click(); } } });
   let w0 = HM.wide(); addEventListener('resize', () => { if (HM.wide() !== w0) { w0 = HM.wide(); shown = ''; HM.draw(); } });
@@ -63,7 +65,7 @@
   HM.open = h => { if (/^#[a-z0-9-]+$/.test(h)) location.hash = h; }; // from a notification or a long press on the icon
   HM.notifyDenied = () => { ui.notify = false; HM.draw(); HM.toast('휴대폰 설정에서 이 앱의 알림을 허용해 주세요'); };
   const askNotify = () => { try { if (ui.notify || localStorage.hmAsked || !HM.native.setNotify) return; localStorage.hmAsked = '1'; } catch { return; } HM.ask('알림을 켤까요?', '비행기 전날과 출발 3시간 전, 할 일 마감 전날, 하빌라 잔금 마감, 깜깜해지는 시각을 알려 드려요. 설정에서 언제든 끌 수 있어요.', '알림 켜기', () => { ui.notify = true; HM.native.setNotify(true); HM.syncNative(); HM.draw(); HM.toast('알림을 켰어요'); }); };
-  HM.incoming = t => { try { const o = JSON.parse(t); if (o.app === 'honeymoon') return HM.ask('받은 파일 합치기', '배우자가 보낸 여행 자료예요. 내 내용과 합칠까요? 같은 항목은 나중에 고친 쪽이 남아요.', '합치기', () => HM.mergeText(t)); } catch { } HM.act.import(); $('#imT').value = t; };
+  HM.incoming = t => { try { const o = JSON.parse(t); if (o.app === 'honeymoon' || o.app === 'our-trip') return HM.ask('받은 파일 합치기', '배우자가 보낸 여행 자료예요. 내 내용과 합칠까요? 같은 항목은 나중에 고친 쪽이 남아요.', '합치기', () => HM.mergeText(t)); } catch { } HM.act.import(); $('#imT').value = t; };
 
   /* ---------- start ---------- */
   const start = async st => {

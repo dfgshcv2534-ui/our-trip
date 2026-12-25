@@ -58,7 +58,7 @@
     ['Florø', '플로뢰', T(5, '08:15'), T(5, '08:30')],
     ['Bergen', '베르겐', T(5, '14:45'), null, '하선. 터미널은 시내 서쪽 예크테비크(Nøstegaten 30)', 'bergen'],
   ];
-  HM.sail = () => HM.store.all('bookings').filter(b => b.kind === 'ship' && b.dep).map(b => b.dep.slice(0, 10)).sort()[0] || null;
+  HM.sail = () => !HM.first() ? null : HM.store.all('bookings').filter(b => b.kind === 'ship' && b.dep).map(b => b.dep.slice(0, 10)).sort()[0] || null;
   let line, lineOf;
   Object.defineProperty(HM, 'SHIP', { get: () => { const d0 = HM.sail() || HM.store.trip?.start || HM.date.today(), at = x => x && `${HM.date.add(d0, x[0])}T${x[1]}`; if (lineOf !== d0) { lineOf = d0; line = LINE.map(([local, ko, arr, dep, note, city]) => ({ local, ko, arr: at(arr), dep: at(dep), note, city })); } return line; } });
 
