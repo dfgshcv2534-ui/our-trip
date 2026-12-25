@@ -1,6 +1,6 @@
 /* Keeps every file of the app on the phone, so it opens without a connection. FILES is written by tools/offline-list.mjs. */
 const FILES = {
- "css/app.css": "f130db53b79ffa2a980a",
+ "css/app.css": "a13d169d08b185fbd5b6",
  "data/map/alesund.json": "05b763f41ad2c40ee6cc",
  "data/map/bergen.json": "4292e75affd056c84fe0",
  "data/map/bodo.json": "1aecd7a8246204fbfc23",
@@ -50,7 +50,7 @@ const FILES = {
  "js/guide.js": "9ddaacb68ac3417ca76b",
  "js/io.js": "02ec86d9b2c5831ed839",
  "js/map.js": "132ee005fb229002ae05",
- "js/mapview.js": "bdc7a1aeede55b5b38fd",
+ "js/mapview.js": "c3f5897b5fa040a98d61",
  "js/mt-worker.js": "45e049b0ddf4a528c854",
  "js/mt.js": "6340887d7e42d0962164",
  "js/pages.js": "6db177f815a3f9b30fe7",
@@ -69,7 +69,7 @@ const FILES = {
  "vendor/maplibre-gl.css": "ab1e70d59ec40465bae7",
  "vendor/maplibre-gl.js": "a9c9e2aa36d4d5b63b13"
 };
-const CACHE = 'trip-3714e33fbf', ROOT = new URL('./', self.location).href;
+const CACHE = 'trip-f1592dd29d', ROOT = new URL('./', self.location).href;
 
 /* A file is taken only when its content matches the list, so two versions are never mixed. */
 const one = async (now, olds, file, hash) => {
