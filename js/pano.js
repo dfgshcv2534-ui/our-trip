@@ -34,9 +34,9 @@
     return s;
   }
 
-  function aurora(x0, x1, y, h, id, cls, amp = 22, k = 1) {
+  function aurora(x0, x1, y, h, id, cls, amp = 22, k = 1, soft = 0) { // the blur goes inside what moves, so it is painted once
     let s = ''; for (let x = x0; x < x1; x += 5) { const t = (x - x0) / (x1 - x0), e = Math.sin(Math.PI * t), yy = y + Math.sin(t * 7.2 + k) * amp + Math.sin(t * 17 + k * 2) * amp * .3, hh = h * (.55 + .45 * Math.sin(t * 23 + k * 3) * Math.sin(t * 5 + k)) * (.4 + .6 * e); s += `<rect x="${x}" y="${(yy - hh).toFixed(1)}" width="5.4" height="${hh.toFixed(1)}" fill="url(#${id})" opacity="${(.95 * Math.pow(Math.max(e, 0), .8)).toFixed(2)}"/>`; }
-    return `<g class="${cls}">${s}</g>`;
+    return `<g class="${cls}">${soft ? `<g style="filter:blur(${soft}px)">${s}</g>` : s}</g>`;
   }
 
   function kirkenes() {
@@ -109,6 +109,41 @@
     s += `<g class="plane">${G(P('M0 0Q26 -9 74 -9Q92 -8 98 0Q92 6 74 7L14 7Q4 6 0 0Z', '#fdfefe') + P('M34 4L10 28L20 28L58 5Z', '#d3e1e6') + P('M4 -2L-10 -22L0 -22L20 -5Z', '#8a1538') + P('M46 -8L34 -22L41 -22L62 -8Z', '#e3edf0') + Array.from({ length: 8 }, (_, i) => win(26 + i * 6.4, -3.6, 3, 3.6, '#4f7486')).join('') + P('M84 -5Q92 -4 94 -1L84 -1Z', '#4f7486'), '', 2566, 132, 1)}</g>`;
     return s;
   }
+
+  /* one place on its own, for the head of a page: the picture stands on the right, open sky for the words on the left */
+  const AT = { oslo: [0, oslo, '#1d4a68', '#6c9db6', '#2b6079', 1], kirkenes: [480, kirkenes, '#061a29', '#17495e', '#0e3448', 1], havila: [960, havila, '#0f3147', '#4c8ba2', '#164a62', 1], bergen: [1440, bergen, '#a6cfd4', '#fde4ba', '#2f8392', 0], malaga: [1920, malaga, '#ffc393', '#f0806a', '#2b8b98', 0], home: [2400, home, '#4c5d88', '#eaa892', '#3c6f86', 1] };
+  HM.sceneLight = k => !(AT[k] || AT.home)[5]; HM.sceneTop = k => (AT[k] || AT.home)[2];
+  HM.scene = k => {
+    const [x, art, t, b, w] = AT[k] || AT.home, l = x - 900, id = 'S' + k; seed = 11; let far = '';
+    if (k === 'kirkenes' || k === 'havila') for (let i = 0; i < 70; i++) far += C(rnd(l, x + 480).toFixed(0), rnd(6, 210).toFixed(0), rnd(.6, 1.6).toFixed(1), '#fff', `opacity="${rnd(.3, .9).toFixed(2)}"${i % 7 ? '' : ' class="tw"'}`);
+    if (k === 'kirkenes') far += aurora(x - 330, x + 520, 190, 170, id + 'a', 'au a1', 24, 1, 2.5) + aurora(x - 60, x + 560, 130, 110, id + 'a', 'au a2', 18, 2.4, 2.5);
+    if (k === 'oslo') far += `<g transform="scale(-1 1)">${P('M0 262Q70 226 150 246T300 232T480 250T900 240L900 330L0 330Z', '#7e9db0')}${P('M0 292Q90 262 200 280T476 276T900 284L900 340L0 340Z', '#5e8399')}</g>`;
+    if (k === 'home') far += L(`M${l} 312H${x}`, '#fff3e6', 3.4) + [x - 60, x - 200, x - 340, x - 480, x - 620].map(q => B(q, 313, 4, 22, '#e9d8cf')).join('');
+    if (k === 'malaga' || k === 'bergen') far += [[x + 330, 52, .9], [x + 120, 26, .6]].map(([q, y, z]) => G(P('M0 0q10 -16 28 -10q12 -16 32 -4q20 -4 22 12q-40 6 -82 2Z', 'rgba(255,255,255,.55)'), 'cloud', q, y, z)).join('');
+    const snow = k === 'kirkenes' ? Array.from({ length: 40 }, () => C(rnd(l + 300, x + 480).toFixed(0), rnd(0, 440).toFixed(0), rnd(1, 2.4).toFixed(1), '#fff', 'opacity=".7"')).join('') : '';
+    return `<svg viewBox="${l} 0 1380 440" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}s" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${t}"/><stop offset=".78" stop-color="${b}"/></linearGradient><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d95f9a" stop-opacity="0"/><stop offset=".4" stop-color="#6fd6b4" stop-opacity=".3"/><stop offset=".88" stop-color="#66f3b2" stop-opacity=".9"/><stop offset="1" stop-color="#b8ffd9" stop-opacity=".1"/></linearGradient></defs><rect x="${l}" width="1380" height="440" fill="url(#${id}s)"/>${far}<path d="${wave(l, x + 480, 334, 1.5, 60, 440)}" fill="${w}"/><path d="${wave(l, x + 480, 376, 2.2, 96, 440)}" fill="rgba(4,32,44,.16)"/>${art()}${snow}</svg>`;
+  };
+
+  /* the two of us. Faces for a name badge, and from behind under the northern lights for the cover */
+  const TWO = [{ coat: '#d8345f', dark: '#b32349', hat: '#24606b', band: '#2f7884', bg: '#ffdfe6', hair: '#3a2a26' }, { coat: '#2b9385', dark: '#1f7468', hat: '#f0b03c', band: '#f7c869', bg: '#cfeee8', hair: '#4a3128' }];
+  HM.faceArt = i => {
+    const c = TWO[i] || TWO[0];
+    return `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><rect width="96" height="96" fill="${c.bg}"/>${P('M12 98Q13 77 34 73L62 73Q83 77 84 98Z', c.coat)}${P('M31 70Q48 82 65 70L68 78Q48 91 28 78Z', '#fff')}${P('M57 79Q63 84 61 97L51 97Q54 88 50 82Z', '#fff')}${L('M53 91.500H60', c.coat, 2)}
+${P('M24 50Q21 66 30 68Q26 58 29 48ZM72 50Q75 66 66 68Q70 58 67 48Z', c.hair)}${P('M26.500 47Q26.500 30 48 30T69.500 47Q70 73.500 48 73.500T26.500 47Z', '#f8d5bb')}${C(35.5, 59.5, 4.6, '#f59a92', 'opacity=".6"')}${C(60.5, 59.5, 4.6, '#f59a92', 'opacity=".6"')}${i ? L('M36 53.500Q39 49.800 42 53.500M54 53.500Q57 49.800 60 53.500', '#33231f', 2.4) : C(39, 52.8, 2.5, '#33231f') + C(57, 52.8, 2.5, '#33231f')}${L('M43.500 61.500Q48 66 52.500 61.500', '#33231f', 2.2)}
+${P('M23.500 43Q22 16 48 16T72.500 43Z', c.hat)}${P('M21.500 38.500Q21 34.500 25 34.500H71Q75 34.500 74.500 38.500L74 43.500Q73.700 47 70 47H26Q22.300 47 22 43.500Z', c.band)}${L('M31 37.500V44M39.500 37.500V44M48 37.500V44M56.500 37.500V44M65 37.500V44', 'rgba(255,255,255,.4)', 2)}${C(48, 14, 7.5, '#fff')}</svg>`;
+  };
+  const back = (c, turn, x, y) => G(`<g transform="rotate(${turn} 0 -62)">${P('M-15 -78Q-17 -58 -9 -53L9 -53Q17 -58 15 -78Z', c.hair)}${P('M-18.500 -74Q-20 -101 0 -101T18.500 -74Z', c.hat)}${P('M-20 -78Q-20 -81.500 -17 -81.500H17Q20 -81.500 20 -78V-73.500Q20 -70 17 -70H-17Q-20 -70 -20 -73.500Z', c.band)}${L('M-12 -79V-72.500M-4 -79V-72.500M4 -79V-72.500M12 -79V-72.500', 'rgba(255,255,255,.35)', 1.800)}${C(0, -104, 6.5, '#fff')}</g>`, '', x, y);
+  HM.coverArt = () => {
+    seed = 5; let sky = '', snow = ''; for (let i = 0; i < 70; i++) sky += C(rnd(-190, 600).toFixed(0), rnd(4, 235).toFixed(0), rnd(.5, 1.5).toFixed(1), '#fff', `opacity="${rnd(.35, .95).toFixed(2)}"${i % 6 ? '' : ' class="tw"'}`); for (let i = 0; i < 34; i++) snow += C(rnd(-190, 600).toFixed(0), rnd(-460, 0).toFixed(0), rnd(1, 2.4).toFixed(1), '#fff', 'opacity=".7"');
+    const [a, b] = TWO, body = (c, x, f) => P(`M${x - 31 * f} 6Q${x - 35 * f} -36 ${x - 17 * f} -51Q${x} -59 ${x + 15 * f} -51Q${x + 29 * f} -38 ${x + 27 * f} 6Z`, c.coat) + P(`M${x - 31 * f} 6Q${x - 35 * f} -36 ${x - 17 * f} -51Q${x - 12 * f} -53 ${x - 8 * f} -54Q${x - 23 * f} -34 ${x - 20 * f} 6Z`, 'rgba(160,255,220,.28)');
+    return `<svg viewBox="-190 0 790 460" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs><linearGradient id="Cs" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#081a30"/><stop offset=".55" stop-color="#10405a"/><stop offset=".78" stop-color="#3f8a92"/></linearGradient><linearGradient id="Ca" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e86aa4" stop-opacity="0"/><stop offset=".32" stop-color="#c977b4" stop-opacity=".3"/><stop offset=".62" stop-color="#63dcb4" stop-opacity=".62"/><stop offset=".92" stop-color="#8dffcb" stop-opacity=".95"/><stop offset="1" stop-color="#d6ffe9" stop-opacity=".1"/></linearGradient><linearGradient id="Cw" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#57a79f"/><stop offset="1" stop-color="#174e63"/></linearGradient><linearGradient id="Ch" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3f7f90"/><stop offset=".5" stop-color="#1d5064"/><stop offset="1" stop-color="#123a4c"/></linearGradient></defs>
+<rect x="-190" width="790" height="460" fill="url(#Cs)"/>${sky}${aurora(-200, 420, 196, 190, 'Ca', 'au a1', 30, 1.2, 3)}${aurora(120, 640, 132, 150, 'Ca', 'au a2', 24, 3.1, 3)}
+${P('M-190 292L-140 250L-104 272L-52 218L-14 262L30 236L74 278L126 244L168 280L222 226L268 272L312 240L356 284L410 232L462 274L510 246L600 290V320H-190Z', '#1b5166')}${P('M-52 218L-14 262L-28 256L-44 262L-62 246ZM222 226L268 272L250 262L232 266L210 248ZM410 232L462 274L438 262L422 266L398 250ZM-140 250L-104 272L-132 270L-152 262ZM126 244L168 280L140 268L112 260ZM312 240L356 284L328 266L300 258Z', '#cfe9ea', 'opacity=".75"')}
+<rect x="-190" y="300" width="790" height="70" fill="url(#Cw)"/>${[[-120, 314, 90], [20, 322, 120], [180, 312, 80], [300, 328, 110], [-40, 336, 60], [430, 318, 90]].map(([x, y, w]) => L(`M${x} ${y}h${w}`, 'rgba(178,255,224,.38)', 2)).join('')}
+${P('M-190 372Q-60 326 90 344T330 338T600 366V460H-190Z', 'url(#Ch)')}${L('M-190 372Q-60 326 90 344T330 338T600 366', 'rgba(205,250,238,.55)', 2)}${tree(-128, 366, 84, '#0d3440', '#8fc4c6')}${tree(-88, 356, 58, '#0f3a47', '#8fc4c6')}${tree(372, 350, 78, '#0d3440', '#8fc4c6')}${tree(408, 356, 104, '#0c303c', '#8fc4c6')}${tree(452, 362, 66, '#0f3a47', '#8fc4c6')}${tree(520, 366, 88, '#0d3440', '#8fc4c6')}
+<g transform="translate(292 372)">${P('M-62 8Q0 -6 66 8Q0 16 -62 8Z', 'rgba(3,24,34,.35)')}${body(a, -24, 1)}${body(b, 25, -1)}${back(a, 9, -20, 0)}${back(b, -9, 21, 0)}${P('M-42 -57Q-20 -46 0 -54Q20 -46 43 -57L41 -46Q20 -36 0 -44Q-20 -36 -41 -46Z', '#fff')}${P('M-8 -48L6 -48L10 -14L-3 -12Z', '#fff')}${P('M-3 -12L10 -14L10.500 -8L-2.500 -6Z', '#ff9db4')}${L('M-6 -40L8 -41M-5 -32L8.500 -33', '#ff9db4', 2.6)}</g>
+<g class="snow">${snow}<g transform="translate(0 -460)">${snow}</g></g></svg>`;
+  };
 
   const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const stops = (k, n) => Array.from({ length: n + 1 }, (_, i) => { const x = i / n; let j = 0; while (j < k.length - 2 && x > k[j + 1][0]) j++; const t = Math.max(0, Math.min(1, (x - k[j][0]) / (k[j + 1][0] - k[j][0]))); return `<stop offset="${x.toFixed(4)}" stop-color="${mix(k[j][1], k[j + 1][1], t * t * (3 - 2 * t))}"/>`; }).join('');

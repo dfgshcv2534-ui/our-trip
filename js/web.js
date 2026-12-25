@@ -36,7 +36,7 @@
       // on an iPhone the installed app cannot see what was put into Safari, so the data goes in afterwards
       : ios ? ['앱으로 설치한 다음, 새로 생긴 아이콘으로 열어서 여행 자료를 넣으세요.', big('앱으로 설치하기', 'data-web="install"') + skip]
       : ['앱으로 설치한 다음 여행 자료를 넣으세요.', big('앱으로 설치하기', 'data-web="install"') + pick(1)];
-    return `<div class="boot" data-k="first"><img src="icons/any-192.png" width="96" height="96" alt="" style="margin-bottom:6px"><p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub" style="text-wrap:balance">${say}</p>${rest}</div>`;
+    return `<div class="boot" data-k="first"><div class="bf">${HM.face(0)}${HM.heart}${HM.face(1)}</div><p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub" style="text-wrap:balance">${say}</p>${rest}</div>`;
   };
   document.addEventListener('change', async e => { if (e.target.id !== 'frF') return; const f = e.target.files[0]; e.target.value = ''; if (f && HM.mergeText(await f.text())) { HM.toast('여행 자료를 넣었어요'); keep(); } });
 

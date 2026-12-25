@@ -7,13 +7,16 @@
   const parse = () => { const m = location.hash.slice(1).match(/^([a-z]+)(?:-(.+))?$/); let page = m?.[1] || 'home'; const rest = m?.[2]; if (page !== 'map' && !V[page]) page = 'home'; const args = !rest ? [] : page === 'map' ? (rest.match(/^([a-z]+)(?:-(.+))?$/) || []).slice(1).filter(Boolean) : [rest]; ui.args = args; ui.tab = page === 'map' ? 'map' : TABS.some(t => t[0] === page) ? page : 'home'; ui.page = page; };
   V.moves = () => `<header class="band" data-k="b"><h1 class="t">가는 길 한눈에</h1><p class="sub">누르면 지도에서 보여 줘요</p></header><div class="wrap" data-k="m">${HM.moveList()}</div>`;
 
-  const loading = () => `<div class="boot"><p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub">${late ? '저장 공간에서 답이 없어요. 인터넷 연결을 확인하고 잠시 기다려 주세요.' : '일정을 불러오고 있어요'}</p></div>`;
-  const blank = () => HM.firstRun?.() || `<div class="boot"><p class="t" style="font-size:30px">첫 여행을 만들어요</p><p class="sub">이름과 날짜만 적으면 시작할 수 있어요.</p><button class="btn" data-act="tripedit">시작하기</button></div>`;
+  const pair = `<div class="bf">${HM.face(0)}${HM.heart}${HM.face(1)}</div>`;
+  const loading = () => `<div class="boot">${pair}<p class="t" style="font-size:30px">우리 신혼여행</p><p class="sub">${late ? '저장 공간에서 답이 없어요. 인터넷 연결을 확인하고 잠시 기다려 주세요.' : '일정을 불러오고 있어요'}</p></div>`;
+  const blank = () => HM.firstRun?.() || `<div class="boot">${pair}<p class="t" style="font-size:30px">첫 여행을 만들어요</p><p class="sub">이름과 날짜만 적으면 시작할 수 있어요.</p><button class="btn" data-act="tripedit">시작하기</button></div>`;
 
   let queued = 0;
   HM.draw = () => { if (queued) return; queued = requestAnimationFrame(() => { queued = 0; draw(); }); };
+  const ADD = ['home', 'plan', 'wallet', 'prep', 'diary', 'food'];
   const draw = () => {
-    const v = $('#view'), page = ui.page === 'map' ? (HM.wide() ? 'moves' : null) : ui.page, key = `${page}-${ui.args.join('-')}`;
+    HM.paintFaces(); const v = $('#view'), page = ui.page === 'map' ? (HM.wide() ? 'moves' : null) : ui.page, key = `${page}-${ui.args.join('-')}`;
+    $('#app').toggleAttribute('data-fab', !!S.trip?.start && S.ready && ADD.includes(page));
     if (!S.ready) { HM.render(v, loading()); return; }
     if (!S.trip?.start) { HM.render(v, blank()); return; }
     if (page) {
@@ -27,8 +30,11 @@
   };
   /* Android app: the status bar takes the colour at the top of the page */
   const bars = () => { if (HM.native?.bars && !$('#sheet').open) requestAnimationFrame(() => { let e = document.elementFromPoint(innerWidth / 2, 3), c = [255, 255, 255]; for (; e; e = e.parentElement) { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g)?.map(Number); if (m && (m.length < 4 || m[3] > .9)) { c = m.slice(0, 3).map(Math.round); break; } } HM.native.bars('#' + c.map(n => n.toString(16).padStart(2, '0')).join(''), (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150); }); };
+  // the photo's own colour at the top edge goes behind it, and from there to the status bar
+  const cover = cv => { const r = HM.src(S.trip?.cover); if (!r) { cv.innerHTML = HM.coverArt(); return; } const im = new Image(); im.alt = '우리 사진'; im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight / 14, 0, 0, 1, 1); cv.style.background = `rgb(${[...g.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; bars(); } catch { } }; im.src = r; cv.append(im); };
   const after = () => {
-    const art = $('#panoArt'); if (art && !art.firstChild) art.innerHTML = HM.pano();
+    const art = $('#panoArt'); if (art && !art.firstChild) art.innerHTML = HM.pano(); const cv = $('#cv'); if (cv && !cv.firstChild) cover(cv);
+    for (const e of $$('[data-sc]')) if (!e.firstChild) { e.innerHTML = HM.scene(e.dataset.sc); e.style.background = HM.sceneTop(e.dataset.sc); }
     const s = $('#panoS'); if (s && ui.pano == null) { const w = HM.where(), i = ['oslo', 'kirkenes', 'havila', 'bergen', 'malaga'].indexOf(HM.phase() === 'during' ? S.get('days', w.date)?.leg : 'oslo'); ui.pano = 1; if (i > 0) s.scrollLeft = i * s.querySelector('.scene').offsetWidth; }
     const d = $('#days [aria-selected=true]'), n = $('#days'); if (d && n && n.dataset.at !== d.dataset.d) { n.scrollLeft = d.offsetLeft - n.clientWidth / 2 + d.offsetWidth / 2; n.dataset.at = d.dataset.d; }
     if ($('img[data-photo]')) HM.fillPhotos();
@@ -62,13 +68,13 @@
   /* ---------- start ---------- */
   const start = async st => {
     if (st?.hash && !location.hash) location.hash = st.hash; if (st?.day) ui.day = st.day; if (st?.shift) HM.shift = st.shift; if (st?.notify != null) ui.notify = st.notify;
-    $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<a href="#${k}" data-t="${k}">${ic(i)}<span>${n}</span></a>`).join('');
+    $('#fab').innerHTML = ic('plus'); $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<a href="#${k}" data-t="${k}">${ic(i)}<span>${n}</span></a>`).join('');
     parse(); S.on(HM.draw); draw(); claude?.hot?.snapshot?.(() => ({ hash: location.hash, day: ui.day, shift: HM.shift, y: $('#view').scrollTop, form: HM.formNow ? { name: HM.formNow.name, args: HM.formNow.args, v: HM.formNow.read() } : null }));
     if (HM.native) { ui.notify = !!HM.native.getNotify?.(); HM.usePhotos(); await S.useLocal(); HM.syncNative(); const t = HM.native.takeIncoming?.(); setTimeout(() => (t ? HM.incoming(t) : askNotify()), t ? 400 : 1200); HM.liveStart(); }
     else if (claude?.use) {
       const tm = setTimeout(() => { late = true; HM.draw(); }, 10000), db = await claude.use('db').catch(() => null);
       if (db) S.useDb(db); else { await S.useLocal(); HM.toast('공유 저장 공간을 열 수 없어서 이 기기에만 저장해요'); } const un = S.on(() => { if (S.ready) { clearTimeout(tm); un(); } });
-      claude.use('downloads').then(x => (HM.downloads = x)).catch(() => 0); claude.use('tts').then(x => (HM.live.tts = x)).catch(() => 0); claude.use('sample').then(x => (HM.live.sample = x)).catch(() => 0); claude.use('assets').then(x => { if (x) HM.usePhotos(x); }).catch(() => 0); claude.use('mcp').then(x => { HM.live.digo = x; if (x) HM.draw(); }).catch(() => 0);
+      claude.use('downloads').then(x => (HM.downloads = x)).catch(() => 0); claude.use('tts').then(x => (HM.live.tts = x)).catch(() => 0); claude.use('sample').then(x => (HM.live.sample = x)).catch(() => 0); claude.use('assets').then(x => { if (x) { HM.usePhotos(x); HM.draw(); } }).catch(() => 0); claude.use('mcp').then(x => { HM.live.digo = x; if (x) HM.draw(); }).catch(() => 0);
     } else { HM.usePhotos(); await S.useLocal(); }
     if (st?.form && HM.act[st.form.name]) { const un = S.on(() => { if (!S.ready) return; un(); requestAnimationFrame(() => HM.act[st.form.name](st.form.args || {}, null, st.form.v)); }); S.changed(); }
     if (st?.y) requestAnimationFrame(() => requestAnimationFrame(() => ($('#view').scrollTop = st.y)));

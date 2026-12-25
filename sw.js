@@ -1,6 +1,6 @@
 /* Keeps every file of the app on the phone, so it opens without a connection. FILES is written by tools/offline-list.mjs. */
 const FILES = {
- "css/app.css": "a13d169d08b185fbd5b6",
+ "css/app.css": "65f6921d2bcec70b304d",
  "data/map/alesund.json": "05b763f41ad2c40ee6cc",
  "data/map/bergen.json": "4292e75affd056c84fe0",
  "data/map/bodo.json": "1aecd7a8246204fbfc23",
@@ -41,27 +41,28 @@ const FILES = {
  "icons/s-money.png": "d08d2aee79dde1775431",
  "icons/s-plan.png": "744ecdead1ee290554eb",
  "icons/s-talk.png": "232e933e20a84550a2f0",
- "index.html": "11b1be5a3ae4eb7ceb9f",
- "js/app.js": "895205f7e4c0014a06e5",
+ "index.html": "31a5717e043e8bbf79c6",
+ "js/app.js": "8b44f2c1dc26fec7b0b5",
  "js/astro.js": "c4c1f78c50e78764e35b",
- "js/core.js": "48e82460881dc3d9579c",
- "js/edit.js": "23aced5dd2cbc42c5c51",
+ "js/core.js": "b0097cca556175ef3600",
+ "js/edit.js": "c8c104253ba96321499b",
  "js/find.js": "c3f692dd82be5ff1838f",
  "js/guide.js": "9ddaacb68ac3417ca76b",
- "js/io.js": "02ec86d9b2c5831ed839",
+ "js/io.js": "a1b3db4d62af1c1b2338",
  "js/map.js": "132ee005fb229002ae05",
- "js/mapview.js": "c3f5897b5fa040a98d61",
+ "js/mapview.js": "36eb51555582f9243afc",
  "js/mt-worker.js": "45e049b0ddf4a528c854",
  "js/mt.js": "6340887d7e42d0962164",
- "js/pages.js": "6db177f815a3f9b30fe7",
- "js/pano.js": "d003c0c62ec80508524d",
+ "js/pages.js": "a57426d74d8eecb7adb1",
+ "js/pano.js": "ffb960dc73c0c5c1fca4",
  "js/route.js": "7c7682bc335a5c9116c8",
  "js/say.js": "4f73ec22969726d35f46",
- "js/talk.js": "06ad2bfbc379bf0b2919",
+ "js/talk.js": "8180798835d6ccf6eb71",
  "js/trip.js": "4658f87edc66a49d5b3e",
- "js/ui.js": "0ba352d2c952d61e3bf2",
- "js/views.js": "158b395ba19c4fac9a74",
- "js/web.js": "495bdc4e80537166bed4",
+ "js/ui.js": "252dc5eb1fffcc1472be",
+ "js/us.js": "2e9b79bcc311504f2d2c",
+ "js/views.js": "856f7e4938bf14e93149",
+ "js/web.js": "3454bcef0fcdf0852314",
  "manifest.webmanifest": "07bd4df30ae42a1c49f8",
  "vendor/bergamot-LICENSE.txt": "1f256ecad192880510e8",
  "vendor/bergamot-translator-worker.js": "748b2418418a2ffc6e70",
@@ -69,7 +70,7 @@ const FILES = {
  "vendor/maplibre-gl.css": "ab1e70d59ec40465bae7",
  "vendor/maplibre-gl.js": "a9c9e2aa36d4d5b63b13"
 };
-const CACHE = 'trip-f1592dd29d', ROOT = new URL('./', self.location).href;
+const CACHE = 'trip-581baf564e', ROOT = new URL('./', self.location).href;
 
 /* A file is taken only when its content matches the list, so two versions are never mixed. */
 const one = async (now, olds, file, hash) => {

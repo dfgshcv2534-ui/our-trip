@@ -74,9 +74,9 @@
   let toastT;
   HM.toast = (msg, undo) => {
     const el = HM.$('#toast'); clearTimeout(toastT);
-    el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">되돌리기</button>' : ''}`; el.className = 'on';
-    if (undo) el.querySelector('button').onclick = () => { el.className = ''; undo(); };
-    toastT = setTimeout(() => (el.className = ''), undo ? 6000 : 2600);
+    el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">되돌리기</button>' : ''}`; if (el.showPopover) { try { el.hidePopover(); } catch { } try { el.showPopover(); } catch { } } void el.offsetWidth; el.className = 'on'; // above an open sheet too
+    const off = () => { el.className = ''; }; if (undo) el.querySelector('button').onclick = () => { off(); undo(); };
+    toastT = setTimeout(off, undo ? 6000 : 2600);
   };
   HM.copy = async (text, ok = '복사했어요') => {
     try { if (HM.native?.copy) HM.native.copy(text); else await navigator.clipboard.writeText(text); HM.toast(ok); return true; }
@@ -84,7 +84,7 @@
   };
 
   /* ---------- store ---------- */
-  const COLS = ['days', 'stops', 'bookings', 'tasks', 'packs', 'spends', 'places', 'diary', 'notes'];
+  const COLS = ['days', 'stops', 'bookings', 'tasks', 'packs', 'spends', 'places', 'diary', 'notes', 'dates'];
   const subs = new Set(), LS = 'hm.data.v1';
   const S = (HM.store = {
     COLS, mode: 'wait', trip: null, canWrite: true, loaded: new Set(), tomb: {},
@@ -129,7 +129,10 @@
   S.put = (k, doc) => { const id = doc.id || S.id(), d = { ...doc, id, u: Date.now() }; S.c[k].set(id, d); delete S.tomb[k + '/' + id]; S.mode === 'db' ? send(`${k}/${id}`, { set: clean(d) }) : persist(); changed(); return id; };
   S.patch = (k, id, f) => { const o = S.c[k].get(id); if (!o) return; const p = {}; for (const x in f) if (JSON.stringify(o[x] ?? null) !== JSON.stringify(f[x] ?? null)) p[x] = f[x] ?? null; if (!Object.keys(p).length) return; p.u = Date.now(); S.c[k].set(id, { ...o, ...p }); S.mode === 'db' ? send(`${k}/${id}`, { patch: p }) : persist(); changed(); };
   S.del = (k, id) => { const o = S.c[k].get(id); if (!o) return; S.c[k].delete(id); S.tomb[k + '/' + id] = Date.now(); S.mode === 'db' ? send(`${k}/${id}`, { del: true }) : persist(); changed(); return () => S.put(k, o); };
-  S.setTrip = f => { const p = { ...f, u: Date.now() }, had = !!S.trip; S.trip = { ...S.trip, ...p }; S.mode === 'db' ? send('trip/main', had ? { patch: p } : { set: clean(S.trip) }) : persist(); changed(); };
+  /* every field of the trip keeps its own time, the two names apart: one phone can change a photo and the other a date, and both stay */
+  const flat = t => { const { u, at, who, ...o } = t || {}; if (who) [o.who0, o.who1] = who; return o; }, same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const times = t => { const a = { ...t?.at }; if (t && !t.at) for (const k in flat(t)) a[k] = t.u || 0; return a; };
+  S.setTrip = (f, when) => { const u = Date.now(), p = { ...f, u }, had = !!S.trip; if (S.mode !== 'db') { const was = flat(S.trip), neu = flat(f); p.at = times(S.trip); for (const k in neu) if (when ? k in when : !same(neu[k], was[k])) p.at[k] = when ? when[k] : u; } S.trip = { ...S.trip, ...p }; S.mode === 'db' ? send('trip/main', had ? { patch: p } : { set: clean(S.trip) }) : persist(); changed(); };
 
   S.useDb = d => {
     db = d; S.mode = 'db'; S.server = {};
@@ -159,7 +162,11 @@
     if (o?.app !== 'honeymoon' || !o.cols) throw new Error('format'); let add = 0, upd = 0, del = 0;
     for (const k of COLS) for (const [id, d] of Object.entries(o.cols[k] || {})) { const m = S.c[k].get(id), t = S.tomb[`${k}/${id}`] || 0; if (!m && t > (d.u || 0)) continue; if (!m) add++; else if ((d.u || 0) > (m.u || 0)) upd++; else continue; const u = d.u; S.put(k, { ...d, id }); if (S.mode === 'local') S.c[k].get(id).u = u; }
     for (const [p, t] of Object.entries(o.tomb || {})) { const [k, id] = p.split('/'), m = S.c[k]?.get(id); if (m && t > (m.u || 0)) { S.del(k, id); del++; } }
-    if (o.trip && (o.trip.u || 0) > (S.trip?.u || 0)) S.setTrip(o.trip);
+    if (o.trip) {
+      const a = flat(S.trip), b = flat(o.trip), ta = times(S.trip), tb = times(o.trip), f = {}, w = {};
+      for (const k in b) if ((tb[k] || 0) > (ta[k] ?? -1)) { w[k] = tb[k] || 0; if (!same(a[k], b[k])) f[k] = b[k] ?? null; }
+      if (Object.keys(f).length) { if ('who0' in f || 'who1' in f) f.who = [f.who0 ?? a.who0, f.who1 ?? a.who1]; delete f.who0; delete f.who1; const had = !!S.trip; S.setTrip(f, w); if (had) upd++; }
+    }
     return { add, upd, del };
   };
 })();
